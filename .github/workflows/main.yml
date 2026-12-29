@@ -64,6 +64,7 @@ jobs:
 
       - name: Create Buildozer configuration
         run: |
+          yes | sdkmanager --licenses
           buildozer init
           sed -i 's/^title = .*/title = OPTIMISTIC DEBT/' buildozer.spec
           sed -i 's/^package.name = .*/package.name = optimisticdebt/' buildozer.spec
