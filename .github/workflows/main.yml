@@ -1,0 +1,64 @@
+
+name: Build Optimistic Debt APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Get project files
+        uses: actions/checkout@v4
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git zip unzip autoconf libtool \
+            pkg-config zlib1g-dev libncurses5-dev \
+            libncursesw5-dev cmake libffi-dev \
+            libssl-dev
+
+      - name: Install Buildozer
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install buildozer cython==0.29.36
+
+      - name: Create Buildozer configuration
+        run: |
+          buildozer init
+          sed -i 's/^title = .*/title = OPTIMISTIC DEBT/' buildozer.spec
+          sed -i 's/^package.name = .*/package.name = optimisticdebt/' buildozer.spec
+          sed -i 's/^package.domain = .*/package.domain = org.optimistic/' buildozer.spec
+          sed -i 's/^requirements = .*/requirements = python3,kivy/' buildozer.spec
+          sed -i 's/^orientation = .*/orientation = portrait/' buildozer.spec
+          sed -i 's/^# *android.api = .*/android.api = 35/' buildozer.spec
+          sed -i 's/^# *android.minapi = .*/android.minapi = 24/' buildozer.spec
+          sed -i 's/^# *android.ndk = .*/android.ndk = 25b/' buildozer.spec
+
+      - name: Build Android APK
+        run: |
+          buildozer -v android debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: optimistic-debt-apk
+          path: bin/*.apk
+          if-no-files-found: error
